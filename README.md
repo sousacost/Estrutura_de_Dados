@@ -1,277 +1,230 @@
 # Biblioteca de Manipulação de Grafos em C++
 
-Projeto desenvolvido em C++ para implementação de uma biblioteca reutilizável de manipulação de grafos não direcionados, com suporte a diferentes representações e ao algoritmo de Busca em Largura (BFS).
+Projeto desenvolvido em C++17 para implementar uma biblioteca reutilizável de manipulação de grafos não direcionados, com pesos reais nas arestas.
 
-O projeto foi desenvolvido como parte da disciplina de Estrutura de Dados.
+O projeto foi desenvolvido na disciplina de Estrutura de Dados e contempla diferentes representações de grafos, algoritmos de busca e cálculo de caminhos mínimos.
 
-## Objetivos
+## 1. Objetivos
 
-A biblioteca tem como principais objetivos:
+A biblioteca tem como objetivos:
 
 - Ler grafos a partir de arquivos de texto;
-- Representar grafos utilizando:
-  - Lista de adjacência;
-  - Matriz de adjacência;
-- Calcular o número de vértices e arestas;
+- Representar grafos por lista e matriz de adjacência;
+- Armazenar pesos reais (`double`) nas arestas;
+- Calcular quantidade de vértices e arestas;
 - Calcular grau mínimo, máximo e médio;
 - Executar Busca em Largura (BFS);
-- Construir a árvore de busca em largura;
-- Determinar o pai e o nível de cada vértice;
-- Calcular distâncias entre vértices;
-- Comparar o desempenho das diferentes representações.
+- Executar o algoritmo de Dijkstra;
+- Implementar Dijkstra utilizando vetor e heap mínimo;
+- Reconstruir caminhos mínimos;
+- Comparar o desempenho das implementações.
 
-## Estrutura do projeto
+## 2. Estrutura do projeto
 
 ```text
 Estrutura_de_Dados/
-│
 ├── include/
-│   └── Graph.h
-│
-├── include/src/
-│   ├── Graph.cpp
-│   ├── main.cpp
-│   └── data/
-│       ├── grafo_1.txt
-│       ├── grafo_2.txt
-│       ├── grafo_3.txt
-│       ├── grafo_4.txt
-│       ├── grafo_5.txt
-│       └── grafo_6.txt
-│
-├── estatisticas.txt
+│   ├── Graph.h
+│   ├── MinHeap.h
+│   ├── ResearcherNetwork.h
+│   └── src/
+│       ├── Graph.cpp
+│       ├── ResearcherNetwork.cpp
+│       ├── main.cpp
+│       └── data/
+│           ├── grafo_W_1.txt
+│           ├── grafo_W_2.txt
+│           ├── grafo_W_3.txt
+│           ├── grafo_W_4.txt
+│           ├── grafo_W_5.txt
+│           └── rede_colaboracao.txt
+├── estudo_caso.cpp
+├── benchmark_dijkstra.cpp
+├── teste_dijkstra.cpp
+├── verificar_dijkstra.cpp
 └── README.md
 ```
 
-## Representações utilizadas
+## 3. Representação dos grafos
+
+Os grafos são não direcionados e ponderados.
+
+Cada aresta possui:
+- Vértice de origem;
+- Vértice de destino;
+- Peso real associado à conexão.
+
+A biblioteca oferece duas representações:
 
 ### Lista de adjacência
 
-A lista de adjacência é implementada utilizando:
+Armazena os vizinhos de cada vértice e os respectivos pesos das arestas.
 
-```cpp
-std::vector<std::vector<int>>
-```
-
-Cada posição representa um vértice e armazena os vértices adjacentes a ele.
-
-Essa representação é especialmente adequada para grafos esparsos, pois armazena apenas as arestas existentes.
+É especialmente adequada para grafos esparsos, pois armazena as conexões existentes.
 
 ### Matriz de adjacência
 
-A matriz é implementada utilizando:
+Armazena as informações de conexão entre pares de vértices.
 
-```cpp
-std::vector<std::vector<bool>>
-```
+Seu custo de memória cresce quadraticamente, sendo representado por O(V²).
 
-Cada posição da matriz indica a existência ou não de uma aresta entre dois vértices.
+## 4. Formato dos arquivos de entrada
 
-A matriz possui custo de memória quadrático:
-
-```text
-O(V²)
-```
-
-Por esse motivo, sua utilização se torna impraticável para grafos com milhões de vértices.
-
-## Busca em Largura — BFS
-
-A biblioteca implementa o algoritmo de Busca em Largura (Breadth-First Search).
-
-O BFS recebe um vértice inicial e percorre os vértices alcançáveis utilizando uma fila.
-
-Para cada vértice são armazenadas duas informações:
-
-- `parent`: vértice pai na árvore BFS;
-- `level`: nível do vértice em relação à origem.
-
-O vértice inicial possui nível `0`.
+O arquivo de entrada contém inicialmente a quantidade de vértices. Nas linhas seguintes, são informados os vértices de origem, destino e o peso da aresta.
 
 Exemplo:
 
 ```text
-Vértice    Pai    Nível
-1          -1       0
-2           1       1
-3           1       1
-4           2       2
+5
+1 2 2.5
+1 3 1.7
+2 4 3.0
+3 5 1.2
 ```
 
-Quando um vértice possui nível `-1`, significa que ele não foi alcançado pelo BFS a partir da origem escolhida.
+Como o grafo é não direcionado, cada conexão é considerada nos dois sentidos.
 
-## Complexidade
+## 5. Busca em Largura (BFS)
 
-### BFS utilizando lista de adjacência
+A biblioteca implementa o algoritmo Breadth-First Search (BFS), que percorre os vértices alcançáveis a partir de uma origem.
 
-```text
-O(V + E)
-```
+O algoritmo utiliza uma fila e registra:
 
-Como a lista armazena diretamente os vizinhos de cada vértice, o algoritmo percorre os vértices e as arestas existentes.
+- `parent`: vértice pai na árvore de busca;
+- `level`: nível do vértice em relação à origem.
 
-### BFS utilizando matriz de adjacência
+A distância calculada pelo BFS corresponde à quantidade de arestas percorridas, e não à soma dos pesos.
 
-```text
-O(V²)
-```
+Complexidade com lista de adjacência:
 
-Na implementação utilizada, para cada vértice visitado é necessário percorrer sua linha da matriz para identificar seus vizinhos.
+O(V + E).
 
-Essa diferença torna a lista de adjacência mais adequada para os grafos grandes utilizados neste projeto.
+## 6. Algoritmo de Dijkstra
 
-## Grafos utilizados
+A biblioteca implementa o algoritmo de Dijkstra para calcular caminhos mínimos em grafos com pesos não negativos.
 
-Foram utilizados seis grafos para os estudos de caso:
+São disponibilizadas duas implementações:
 
-| Grafo | Vértices | Arestas |
-|---|---:|---:|
-| Grafo 1 | 10.000 | 109.977 |
-| Grafo 2 | 49.948 | 1.299.794 |
-| Grafo 3 | 375.000 | 765.618 |
-| Grafo 4 | 375.000 | 8.187.427 |
-| Grafo 5 | 4.843.750 | 13.168.928 |
-| Grafo 6 | 4.843.750 | 46.469.670 |
+### Dijkstra com vetor
 
-Além da quantidade de vértices e arestas, são calculados para cada grafo:
+Utiliza uma busca linear para selecionar o próximo vértice de menor distância ainda não processado.
 
-- Grau mínimo;
-- Grau máximo;
-- Grau médio.
+### Dijkstra com heap mínimo
 
-## Experimentos de desempenho
+Utiliza uma estrutura de heap mínimo indexado para selecionar eficientemente o vértice de menor distância.
 
-Foram realizadas 100 execuções de BFS para cada grafo utilizando a lista de adjacência.
+A implementação do heap está no arquivo `MinHeap.h`.
 
-Os tempos médios obtidos foram:
+O algoritmo utiliza a operação de relaxamento das arestas para atualizar as menores distâncias encontradas.
 
-| Grafo | Tempo médio por BFS |
+Pesos negativos são rejeitados pelo algoritmo.
+
+### Reconstrução dos caminhos
+
+Além das distâncias mínimas, a biblioteca armazena os vértices predecessores, permitindo reconstruir o caminho entre a origem e o destino.
+
+## 7. Estudos de caso
+
+Foram utilizados os seguintes grafos ponderados:
+
+| Grafo | Quantidade de vértices |
 |---|---:|
-| Grafo 1 | 3,13191 ms |
-| Grafo 2 | 12,8839 ms |
-| Grafo 3 | 125,067 ms |
-| Grafo 4 | 289,784 ms |
-| Grafo 5 | 1.672,75 ms |
-| Grafo 6 | 3.894 ms |
+| W_1 | 10.000 |
+| W_2 | 25.000 |
+| W_3 | 100.000 |
+| W_4 | 1.000.000 |
+| W_5 | 10.000.000 |
 
-O tempo de leitura dos arquivos e a gravação dos resultados não fazem parte da medição do algoritmo.
+Os estudos de caso executados utilizaram o Dijkstra com heap para calcular distâncias e caminhos mínimos a partir do vértice de origem 10.
 
-### Comparação entre lista e matriz
+Os destinos avaliados foram 20, 30, 40, 50 e 60.
 
-No Grafo 1 foram comparadas as duas representações.
+Os estudos foram executados para W_1, W_2, W_3 e W_4.
 
-Resultados:
+O W_5 não foi executado devido à limitação de memória disponível no computador utilizado nos experimentos.
 
-```text
-Lista de adjacência:  3,13191 ms por BFS
-Matriz de adjacência: 2307,97 ms por BFS
-```
+## 8. Rede de colaboração entre pesquisadores
 
-Nesse experimento, a matriz apresentou um tempo aproximadamente 737 vezes maior que a lista de adjacência.
+O projeto também contempla uma rede de colaboração entre pesquisadores da área de Computação.
 
-Isso ocorre principalmente porque, na representação por matriz, o BFS precisa percorrer as posições da linha correspondente ao vértice para encontrar seus vizinhos.
+Nessa rede:
+- Os vértices representam pesquisadores;
+- As arestas representam relações de colaboração;
+- Os pesos representam a proximidade entre pesquisadores, conforme os dados fornecidos.
 
-## Escalabilidade da matriz
+Foi utilizado o algoritmo de Dijkstra para calcular distâncias e caminhos mínimos a partir de Edsger W. Dijkstra.
 
-Para os grafos maiores, a matriz de adjacência deixa de ser uma representação viável devido ao crescimento quadrático do consumo de memória.
+Entre os pesquisadores avaliados estavam Alan M. Turing, J. B. Kruskal, Jon M. Kleinberg, Éva Tardos e Daniel R. Figueiredo.
 
-Por exemplo, para um grafo com 4.843.750 vértices:
+Quando não existe conexão entre dois pesquisadores na rede, o resultado indica que não há caminho entre eles.
 
-```text
-V² ≈ 23,46 trilhões de posições
-```
+## 9. Experimentos de desempenho
 
-Mesmo considerando uma representação de aproximadamente um bit por posição, seriam necessários aproximadamente:
+Foram realizadas medições para comparar o Dijkstra com vetor e com heap.
 
-```text
-2,93 TB
-```
+Os tempos abaixo são resultados efetivamente obtidos durante os testes.
 
-somente para armazenar os bits da matriz, sem considerar o overhead das estruturas utilizadas pelo programa.
+| Grafo | Método | Tempo médio |
+|---|---|---:|
+| W_1 | Vetor | 0,143998 s |
+| W_1 | Heap | 0,005890 s |
+| W_2 | Vetor | 1,267311 s |
+| W_2 | Heap | 0,022156 s |
+| W_3 | Vetor | 21,719771 s |
+| W_3 | Heap | 0,170641 s |
+| W_4 | Heap | 3,761952 s |
 
-Por esse motivo, os experimentos com matriz foram limitados aos grafos nos quais sua alocação era tecnicamente viável.
+No W_4, não foi realizada a medição com vetor. O W_5 também não participou do benchmark.
 
-## Distâncias
+A quantidade de execuções variou conforme o tamanho do grafo e os recursos disponíveis.
 
-As distâncias entre dois vértices são obtidas através dos níveis produzidos pelo BFS.
+## 10. Verificação das implementações
 
-Para uma origem `s`:
+Foi realizado um teste comparando as distâncias calculadas pelas duas implementações do Dijkstra no grafo W_1.
 
-```cpp
-distancia(s, v) = level[v]
-```
+O teste utilizou o vértice 10 como origem e comparou as distâncias dos 10.000 vértices.
 
-quando `v` é alcançável a partir de `s`.
-
-Caso contrário, o resultado é `-1`, indicando que os vértices pertencem a componentes conexas diferentes.
-
-## Saída
-
-O programa gera um arquivo:
+Resultado obtido:
 
 ```text
-estatisticas.txt
+Testando Dijkstra com vetor e heap...
+
+===== RESULTADO =====
+APROVADO: as distancias sao iguais!
 ```
 
-contendo informações dos grafos, graus, resultados do BFS, pais, níveis, distâncias e tempos de execução.
+Nenhuma divergência foi encontrada entre as distâncias calculadas pelas duas implementações.
 
-A biblioteca também possui a função:
+## 11. Compilação
 
-```cpp
-saveBFSResult()
-```
+O projeto utiliza C++17 e pode ser compilado com o compilador g++.
 
-que permite salvar a árvore BFS e os níveis dos vértices em um arquivo de texto.
-
-## Compilação
-
-O projeto pode ser compilado utilizando o compilador `g++`.
-
-No Windows, após configurar o caminho do compilador:
+No Windows, utilizando o caminho configurado para o compilador:
 
 ```powershell
-g++ .\include\src\main.cpp .\include\src\Graph.cpp -o grafos.exe
+& "C:\Users\Antonio Sousa\Documents\GitHub\ucrt64\bin\g++.exe" -std=c++17 -O2 -Wall -Wextra -I .\include .\include\src\main.cpp .\include\src\Graph.cpp .\include\src\ResearcherNetwork.cpp -o .\programa.exe
 ```
 
-## Execução
+## 12. Execução
 
 Após a compilação:
 
 ```powershell
-.\grafos.exe
+.\programa.exe
 ```
 
-O programa processará os grafos definidos no `main.cpp` e apresentará os resultados no terminal e no arquivo `estatisticas.txt`.
+O programa apresenta as opções disponíveis para executar os estudos de caso e processar a rede de colaboração.
 
-## Requisitos
+## 13. Requisitos
 
 - C++17 ou superior;
-- Compilador `g++`;
-- Sistema operacional Windows ou outro ambiente compatível com C++;
-- Memória RAM suficiente para os grafos utilizados.
+- Compilador g++;
+- Memória RAM compatível com o tamanho dos grafos processados;
+- Sistema operacional Windows ou ambiente compatível com C++.
 
-## Organização da implementação
+## 14. Repositório
 
-A classe principal é `Graph`.
-
-Entre suas principais operações estão:
-
-```cpp
-Graph(...)
-getNumVertices()
-getNumEdges()
-getMinDegree()
-getMaxDegree()
-getAverageDegree()
-bfs()
-saveBFSResult()
-```
-
-A implementação foi dividida entre interface (`Graph.h`) e implementação (`Graph.cpp`) para facilitar a reutilização da biblioteca em outros programas.
-
-## Repositório
-
-Código-fonte do projeto:
+Código-fonte:
 
 https://github.com/sousacost/Estrutura_de_Dados
 
@@ -280,7 +233,3 @@ https://github.com/sousacost/Estrutura_de_Dados
 **Antonio Sousa**
 
 Projeto acadêmico desenvolvido para a disciplina de Estrutura de Dados.
-
-$env:Path = "C:\Users\Antonio Sousa\Documents\GitHub\ucrt64\bin;" + $env:Path
-g++ .\include\src\main.cpp .\include\src\Graph.cpp -o grafos.exe
-.\grafos.exe
