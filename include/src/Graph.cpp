@@ -1,91 +1,119 @@
-#include "../Graph.h"
 
+#include "../Graph.h"
+#include "../MinHeap.h"
+
+#include <algorithm>
 #include <fstream>
-#include <iostream>
+#include <limits>
 #include <queue>
 #include <stdexcept>
-#include <algorithm>
-#include <iomanip>
+#include <vector>
 
-Graph::Graph(const std::string& filename,
-             Representation representation)
+// =====================================================
+// CONSTRUTOR
+// =====================================================
+
+Graph::Graph(
+    const std::string& filename,
+    Representation representation,
+    int firstVertex
+)
     : numVertices(0),
       numEdges(0),
-      representation(representation) {
+      firstVertex(firstVertex),
+      representation(representation),
+      hasNegativeWeight(false) {
+
+    if (firstVertex != 0 && firstVertex != 1) {
+        throw std::invalid_argument(
+            "A numeracao deve comecar em 0 ou 1."
+        );
+    }
 
     loadFromFile(filename);
 }
+// =====================================================
+// LEITURA DO ARQUIVO
+// =====================================================
 
 void Graph::loadFromFile(const std::string& filename) {
 
     std::ifstream file(filename);
 
     if (!file.is_open()) {
-        throw std::runtime_error(
-            "Nao foi possivel abrir o arquivo: " + filename
-        );
+        throw std::runtime_error("Nao foi possivel abrir o arquivo.");
     }
 
-    file >> numVertices;
-
-    if (numVertices <= 0) {
-        throw std::runtime_error(
-            "Numero de vertices invalido."
-        );
+    if (!(file >> numVertices) || numVertices <= 0) {
+        throw std::runtime_error("Quantidade de vertices invalida.");
     }
 
     if (representation == Representation::ADJACENCY_LIST) {
-
         adjacencyList.resize(numVertices + 1);
-
     } else {
+        adjacencyMatrix.assign(
+            numVertices + 1,
+            std::vector<double>(numVertices + 1, 0.0)
+        );
 
-        adjacencyMatrix.resize(numVertices + 1);
-
-        for (int i = 0; i <= numVertices; ++i) {
-            adjacencyMatrix[i].resize(
-                numVertices + 1,
-                false
-            );
-        }
+        adjacencyMatrixExists.assign(
+            numVertices + 1,
+            std::vector<bool>(numVertices + 1, false)
+        );
     }
 
-    int u;
-    int v;
+    int u, v;
+    double weight;
 
-    while (file >> u >> v) {
+    while (file >> u >> v >> weight) {
 
         if (u < 1 || u > numVertices ||
             v < 1 || v > numVertices) {
+            throw std::runtime_error("Vertice invalido no arquivo.");
+        }
 
-            throw std::runtime_error(
-                "Vertice fora do intervalo permitido."
-            );
+        if (weight < 0) {
+            hasNegativeWeight = true;
         }
 
         if (representation == Representation::ADJACENCY_LIST) {
-            addEdgeToList(u, v);
+            addEdgeToList(u, v, weight);
         } else {
-            addEdgeToMatrix(u, v);
+            addEdgeToMatrix(u, v, weight);
         }
 
-        ++numEdges;
+        numEdges++;
     }
 
-    file.close();
+    if (!file.eof()) {
+        throw std::runtime_error("Erro na leitura das arestas.");
+    }
 }
 
-void Graph::addEdgeToList(int u, int v) {
+// =====================================================
+// ADICIONAR ARESTAS
+// =====================================================
 
-    adjacencyList[u].push_back(v);
-    adjacencyList[v].push_back(u);
+void Graph::addEdgeToList(int u, int v, double weight) {
+
+    // Grafo nao direcionado: adiciona nos dois sentidos
+    adjacencyList[u].push_back({v, weight});
+    adjacencyList[v].push_back({u, weight});
 }
 
-void Graph::addEdgeToMatrix(int u, int v) {
+void Graph::addEdgeToMatrix(int u, int v, double weight) {
 
-    adjacencyMatrix[u][v] = true;
-    adjacencyMatrix[v][u] = true;
+    // Grafo nao direcionado: matriz simetrica
+    adjacencyMatrix[u][v] = weight;
+    adjacencyMatrix[v][u] = weight;
+
+    adjacencyMatrixExists[u][v] = true;
+    adjacencyMatrixExists[v][u] = true;
 }
+
+// =====================================================
+// INFORMACOES DO GRAFO
+// =====================================================
 
 int Graph::getNumVertices() const {
     return numVertices;
@@ -95,81 +123,66 @@ long long Graph::getNumEdges() const {
     return numEdges;
 }
 
+// =====================================================
+// CALCULO DO GRAU
+// =====================================================
+
 int Graph::degree(int vertex) const {
 
+    int result = 0;
+
     if (representation == Representation::ADJACENCY_LIST) {
-
-        return static_cast<int>(
-            adjacencyList[vertex].size()
-        );
-    }
-
-    int degree = 0;
-
-    for (int v = 1; v <= numVertices; ++v) {
-
-        if (adjacencyMatrix[vertex][v]) {
-            ++degree;
+        result = static_cast<int>(adjacencyList[vertex].size());
+    } else {
+        for (int i = 1; i <= numVertices; i++) {
+            if (adjacencyMatrixExists[vertex][i]) {
+                result++;
+            }
         }
     }
 
-    return degree;
+    return result;
 }
 
 int Graph::getMinDegree() const {
 
-    int minDegree = degree(1);
+    int minimum = degree(1);
 
-    for (int v = 2; v <= numVertices; ++v) {
-
-        minDegree = std::min(
-            minDegree,
-            degree(v)
-        );
+    for (int i = 2; i <= numVertices; i++) {
+        if (degree(i) < minimum) {
+            minimum = degree(i);
+        }
     }
 
-    return minDegree;
+    return minimum;
 }
 
 int Graph::getMaxDegree() const {
 
-    int maxDegree = degree(1);
+    int maximum = degree(1);
 
-    for (int v = 2; v <= numVertices; ++v) {
-
-        maxDegree = std::max(
-            maxDegree,
-            degree(v)
-        );
+    for (int i = 2; i <= numVertices; i++) {
+        if (degree(i) > maximum) {
+            maximum = degree(i);
+        }
     }
 
-    return maxDegree;
+    return maximum;
 }
 
 double Graph::getAverageDegree() const {
 
-    if (numVertices == 0) {
-        return 0.0;
-    }
-
-    long long totalDegree = 0;
-
-    for (int v = 1; v <= numVertices; ++v) {
-        totalDegree += degree(v);
-    }
-
-    return static_cast<double>(totalDegree)
-           / numVertices;
+    return (2.0 * numEdges) / numVertices;
 }
+
+// =====================================================
+// BUSCA EM LARGURA (BFS)
+// =====================================================
 
 BFSResult Graph::bfs(int startVertex) const {
 
-    if (startVertex < 1 ||
-        startVertex > numVertices) {
-
-        throw std::invalid_argument(
-            "Vertice inicial invalido."
-        );
+    if (startVertex < 1 || startVertex > numVertices) {
+        throw std::invalid_argument("Vertice inicial invalido.");
     }
 
     BFSResult result;
@@ -177,52 +190,48 @@ BFSResult Graph::bfs(int startVertex) const {
     result.parent.assign(numVertices + 1, -1);
     result.level.assign(numVertices + 1, -1);
 
-    std::queue<int> queue;
+    std::queue<int> fila;
 
-    result.parent[startVertex] = -1;
     result.level[startVertex] = 0;
+    fila.push(startVertex);
 
-    queue.push(startVertex);
+    while (!fila.empty()) {
 
-    while (!queue.empty()) {
+        int current = fila.front();
+        fila.pop();
 
-        int current = queue.front();
-        queue.pop();
-
-        // Lista de adjacência
         if (representation == Representation::ADJACENCY_LIST) {
 
-            for (int neighbor : adjacencyList[current]) {
+            for (const Edge& edge : adjacencyList[current]) {
+
+                int neighbor = edge.destination;
 
                 if (result.level[neighbor] == -1) {
 
-                    result.parent[neighbor] = current;
-
                     result.level[neighbor] =
                         result.level[current] + 1;
 
-                    queue.push(neighbor);
+                    result.parent[neighbor] = current;
+
+                    fila.push(neighbor);
                 }
             }
 
-        }
-
-        // Matriz de adjacência
-        else {
+        } else {
 
             for (int neighbor = 1;
                  neighbor <= numVertices;
-                 ++neighbor) {
+                 neighbor++) {
 
-                if (adjacencyMatrix[current][neighbor] &&
+                if (adjacencyMatrixExists[current][neighbor] &&
                     result.level[neighbor] == -1) {
-
-                    result.parent[neighbor] = current;
 
                     result.level[neighbor] =
                         result.level[current] + 1;
 
-                    queue.push(neighbor);
+                    result.parent[neighbor] = current;
+
+                    fila.push(neighbor);
                 }
             }
         }
@@ -231,26 +240,218 @@ BFSResult Graph::bfs(int startVertex) const {
     return result;
 }
 
+// =====================================================
+// SALVAR RESULTADO DA BFS
+// =====================================================
+
 void Graph::saveBFSResult(
     const BFSResult& result,
-    const std::string& filename) const {
+    const std::string& filename
+) const {
 
     std::ofstream file(filename);
 
     if (!file.is_open()) {
         throw std::runtime_error(
-            "Nao foi possivel criar o arquivo: " + filename
+            "Nao foi possivel salvar o resultado da BFS."
         );
     }
 
     file << "Vertice Pai Nivel\n";
 
-    for (int v = 1; v <= numVertices; ++v) {
+    for (int i = 1; i <= numVertices; i++) {
 
-        file << v << " "
-             << result.parent[v] << " "
-             << result.level[v] << "\n";
+        file << i << " "
+             << result.parent[i] << " "
+             << result.level[i] << "\n";
+    }
+}
+
+// =====================================================
+// VERIFICAR PESOS NEGATIVOS
+// =====================================================
+
+bool Graph::containsNegativeWeight() const {
+    return hasNegativeWeight;
+}
+
+// =====================================================
+// DIJKSTRA - IMPLEMENTACAO COMPARTILHADA
+// =====================================================
+
+DijkstraResult Graph::runDijkstra(
+    int startVertex,
+    bool useHeap
+) const {
+
+    if (startVertex < 1 || startVertex > numVertices) {
+        throw std::invalid_argument("Vertice inicial invalido.");
     }
 
-    file.close();
+    if (hasNegativeWeight) {
+        throw std::runtime_error(
+            "Dijkstra nao pode ser executado: "
+            "o grafo possui pesos negativos."
+        );
+    }
+
+    DijkstraResult result;
+
+    const double INF = std::numeric_limits<double>::infinity();
+
+    result.distance.assign(numVertices + 1, INF);
+    result.parent.assign(numVertices + 1, -1);
+
+    std::vector<bool> visited(numVertices + 1, false);
+
+    result.distance[startVertex] = 0.0;
+
+    MinHeap heap(numVertices);
+
+    if (useHeap) {
+        heap.insert(startVertex, 0.0);
+    }
+
+    while (true) {
+
+        int current = -1;
+
+        // Selecao do menor usando vetor
+        if (!useHeap) {
+
+            double minimum = INF;
+
+            for (int v = 1; v <= numVertices; v++) {
+
+                if (!visited[v] &&
+                    result.distance[v] < minimum) {
+
+                    minimum = result.distance[v];
+                    current = v;
+                }
+            }
+
+            if (current == -1) {
+                break;
+            }
+
+        } else {
+
+            // Selecao do menor usando heap
+            if (heap.empty()) {
+                break;
+            }
+
+            current = heap.extractMin();
+        }
+
+        if (visited[current]) {
+            continue;
+        }
+
+        visited[current] = true;
+
+        // Funcao para atualizar a distancia de um vizinho
+        auto relax = [&](int neighbor, double weight) {
+
+            if (!visited[neighbor] &&
+                result.distance[current] + weight <
+                result.distance[neighbor]) {
+
+                result.distance[neighbor] =
+                    result.distance[current] + weight;
+
+                result.parent[neighbor] = current;
+
+                if (useHeap) {
+                    heap.update(
+                        neighbor,
+                        result.distance[neighbor]
+                    );
+                }
+            }
+        };
+
+        // Percorre a lista de adjacencia
+        if (representation == Representation::ADJACENCY_LIST) {
+
+            for (const Edge& edge : adjacencyList[current]) {
+                relax(edge.destination, edge.weight);
+            }
+
+        } else {
+
+            // Percorre a matriz de adjacencia
+            for (int neighbor = 1;
+                 neighbor <= numVertices;
+                 neighbor++) {
+
+                if (adjacencyMatrixExists[current][neighbor]) {
+                    relax(
+                        neighbor,
+                        adjacencyMatrix[current][neighbor]
+                    );
+                }
+            }
+        }
+    }
+
+    return result;
+}
+
+// =====================================================
+// DIJKSTRA UTILIZANDO VETOR
+// =====================================================
+
+DijkstraResult Graph::dijkstraVector(int startVertex) const {
+    return runDijkstra(startVertex, false);
+}
+
+// =====================================================
+// DIJKSTRA UTILIZANDO HEAP
+// =====================================================
+
+DijkstraResult Graph::dijkstraHeap(int startVertex) const {
+    return runDijkstra(startVertex, true);
+}
+
+// =====================================================
+// RECONSTRUIR O MENOR CAMINHO
+// =====================================================
+
+std::vector<int> Graph::getShortestPath(
+    const DijkstraResult& result,
+    int destination
+) const {
+
+    if (destination < 1 || destination > numVertices) {
+        throw std::invalid_argument("Vertice de destino invalido.");
+    }
+
+    if (result.distance.size() !=
+            static_cast<std::size_t>(numVertices + 1) ||
+        result.parent.size() !=
+            static_cast<std::size_t>(numVertices + 1)) {
+
+        throw std::invalid_argument("Resultado de Dijkstra invalido.");
+    }
+
+    if (result.distance[destination] ==
+        std::numeric_limits<double>::infinity()) {
+
+        return {};
+    }
+
+    std::vector<int> path;
+
+    int current = destination;
+
+    while (current != -1) {
+        path.push_back(current);
+        current = result.parent[current];
+    }
+
+    std::reverse(path.begin(), path.end());
+
+    return path;
 }
