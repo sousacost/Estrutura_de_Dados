@@ -1,4 +1,4 @@
-
+#include <queue>
 #include "../Graph.h"
 #include "../MinHeap.h"
 
@@ -454,4 +454,149 @@ std::vector<int> Graph::getShortestPath(
     std::reverse(path.begin(), path.end());
 
     return path;
+}
+
+// ========================================
+// PARTE 3 - QUESTAO 1
+// Verifica se o grafo e 2-colorivel
+// ========================================
+
+bool Graph::isTwoColorable() const {
+
+    // -1 = sem cor atribuida durante a verificacao
+    // 0 e 1 = as duas cores utilizadas
+    std::vector<int> color(numVertices + 1, -1);
+
+    std::queue<int> fila;
+
+    // Verifica todos os componentes do grafo
+    for (int start = 1; start <= numVertices; start++) {
+
+        if (color[start] != -1) {
+            continue;
+        }
+
+        color[start] = 0;
+        fila.push(start);
+
+        while (!fila.empty()) {
+
+            int current = fila.front();
+            fila.pop();
+
+            if (representation == Representation::ADJACENCY_LIST) {
+
+                for (const Edge& edge : adjacencyList[current]) {
+
+                    int neighbor = edge.destination;
+
+                    if (color[neighbor] == -1) {
+
+                        color[neighbor] = 1 - color[current];
+                        fila.push(neighbor);
+
+                    } else if (color[neighbor] == color[current]) {
+
+                        return false;
+                    }
+                }
+
+            } else {
+
+                for (int neighbor = 1;
+                     neighbor <= numVertices;
+                     neighbor++) {
+
+                    if (!adjacencyMatrixExists[current][neighbor]) {
+                        continue;
+                    }
+
+                    if (color[neighbor] == -1) {
+
+                        color[neighbor] = 1 - color[current];
+                        fila.push(neighbor);
+
+                    } else if (color[neighbor] == color[current]) {
+
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+
+    return true;
+}
+
+
+// ========================================
+// PARTE 3 - QUESTAO 2
+// Menor cor disponivel para um vertice
+// ========================================
+
+int Graph::menorCorDisponivel(
+    int vertex,
+    const std::vector<int>& coloracao
+) const {
+
+    if (vertex < 1 || vertex > numVertices) {
+        throw std::runtime_error("Vertice invalido.");
+    }
+
+    if (static_cast<int>(coloracao.size()) <= numVertices) {
+        throw std::runtime_error("Vetor de coloracao invalido.");
+    }
+
+    // Um vertice com grau D precisa de no maximo D + 1 cores
+    int maxColor = degree(vertex) + 1;
+
+    std::vector<bool> coresUsadas(maxColor + 1, false);
+
+    // Verifica as cores dos vizinhos
+    if (representation == Representation::ADJACENCY_LIST) {
+
+        for (const Edge& edge : adjacencyList[vertex]) {
+
+            int neighborColor = coloracao[edge.destination];
+
+            if (neighborColor < 0) {
+                throw std::runtime_error("Cor invalida.");
+            }
+
+            if (neighborColor > 0 && neighborColor <= maxColor) {
+                coresUsadas[neighborColor] = true;
+            }
+        }
+
+    } else {
+
+        for (int neighbor = 1;
+             neighbor <= numVertices;
+             neighbor++) {
+
+            if (!adjacencyMatrixExists[vertex][neighbor]) {
+                continue;
+            }
+
+            int neighborColor = coloracao[neighbor];
+
+            if (neighborColor < 0) {
+                throw std::runtime_error("Cor invalida.");
+            }
+
+            if (neighborColor > 0 && neighborColor <= maxColor) {
+                coresUsadas[neighborColor] = true;
+            }
+        }
+    }
+
+    // Retorna a menor cor positiva ainda disponivel
+    for (int color = 1; color <= maxColor; color++) {
+
+        if (!coresUsadas[color]) {
+            return color;
+        }
+    }
+
+    return maxColor + 1;
 }

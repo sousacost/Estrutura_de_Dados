@@ -1,3 +1,4 @@
+
 #include <iostream>
 #include <exception>
 #include <chrono>
@@ -23,6 +24,7 @@ int main() {
         std::cout << "4 - W_4 (1.000.000 vertices)\n";
         std::cout << "5 - W_5 (10.000.000 vertices)\n";
         std::cout << "6 - Rede de colaboracao entre pesquisadores\n";
+        std::cout << "7 - Parte 3 - Coloracao de grafos\n";
 
         std::cout << "\nEscolha o grafo: ";
 
@@ -88,8 +90,45 @@ int main() {
                 std::cout << "nao sera iniciado para evitar falta de memoria.\n";
                 return 0;
 
+            case 7: {
+                int escolhaColoracao;
+
+                std::cout << "\n===== PARTE 3 - COLORACAO =====\n";
+                std::cout << "Escolha o grafo:\n";
+                std::cout << "1 - W_1 (10.000 vertices)\n";
+                std::cout << "2 - W_2 (25.000 vertices)\n";
+                std::cout << "3 - W_3 (100.000 vertices)\n";
+                std::cout << "Opcao: ";
+
+                if (!(std::cin >> escolhaColoracao)) {
+                    std::cout << "Opcao invalida.\n";
+                    return 1;
+                }
+
+                switch (escolhaColoracao) {
+                    case 1:
+                        arquivo = "include/src/data/grafo_W_1 (1).txt/grafo_W_1.txt";
+                        break;
+
+                    case 2:
+                        arquivo = "include/src/data/grafo_W_2 (1).txt22/grafo_W_2.txt";
+                        break;
+
+                    case 3:
+                        arquivo = "include/src/data/grafo_W_3 (1).txt33/grafo_W_3.txt";
+                        break;
+
+                    default:
+                        std::cout << "Grafo invalido.\n";
+                        return 1;
+                }
+
+                destino = 0;
+                break;
+            }
+
             default:
-                std::cout << "Opcao invalida. Escolha de 1 a 6.\n";
+                std::cout << "Opcao invalida. Escolha de 1 a 7.\n";
                 return 1;
         }
 
@@ -121,6 +160,90 @@ int main() {
 
         std::cout << "O grafo nao possui pesos negativos.\n";
 
+        // PARTE 3: COLORACAO DE GRAFOS
+        if (opcao == 7) {
+
+            // QUESTAO 1
+            std::cout << "\n===== QUESTAO 1 =====\n";
+
+            if (grafo.isTwoColorable()) {
+                std::cout << "O grafo e 2-colorivel.\n";
+            } else {
+                std::cout << "O grafo nao e 2-colorivel.\n";
+            }
+
+            // QUESTAO 2
+            std::cout << "\n===== QUESTAO 2 =====\n";
+
+            std::vector<int> coloracao(
+                grafo.getNumVertices() + 1, 0
+            );
+
+            int quantidadeColoridos;
+
+            std::cout << "Quantos vertices ja possuem cor? ";
+
+            if (!(std::cin >> quantidadeColoridos) ||
+                quantidadeColoridos < 0 ||
+                quantidadeColoridos > grafo.getNumVertices()) {
+
+                std::cout << "Quantidade invalida.\n";
+                return 1;
+            }
+
+            for (int i = 0; i < quantidadeColoridos; i++) {
+
+                int vertice;
+                int cor;
+
+                std::cout << "Informe o vertice e sua cor: ";
+
+                if (!(std::cin >> vertice >> cor)) {
+                    std::cout << "Entrada invalida.\n";
+                    return 1;
+                }
+
+                if (vertice < 1 ||
+                    vertice > grafo.getNumVertices() ||
+                    cor <= 0 ||
+                    coloracao[vertice] != 0) {
+
+                    std::cout << "Vertice ou cor invalida.\n";
+                    return 1;
+                }
+
+                coloracao[vertice] = cor;
+            }
+
+            int verticeAlvo;
+
+            std::cout << "Vertice que deseja colorir: ";
+
+            if (!(std::cin >> verticeAlvo) ||
+                verticeAlvo < 1 ||
+                verticeAlvo > grafo.getNumVertices()) {
+
+                std::cout << "Vertice invalido.\n";
+                return 1;
+            }
+
+            if (coloracao[verticeAlvo] != 0) {
+                std::cout << "Esse vertice ja possui uma cor.\n";
+                return 1;
+            }
+
+            int menorCor = grafo.menorCorDisponivel(
+                verticeAlvo,
+                coloracao
+            );
+
+            std::cout << "Menor cor disponivel: "
+                      << menorCor << '\n';
+
+            return 0;
+        }
+
+        // EXECUCAO DO DIJKSTRA
         int origem = 1;
 
         std::cout << "\n===== DIJKSTRA COM HEAP =====\n";

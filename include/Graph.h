@@ -92,6 +92,17 @@ public:
         int destination
     ) const;
 
+        // Parte 3 - Questao 1
+    // Verifica se o grafo e 2-colorivel
+    bool isTwoColorable() const;
+
+    // Parte 3 - Questao 2
+    // Retorna a menor cor disponivel para um vertice
+    int menorCorDisponivel(
+        int vertex,
+        const std::vector<int>& coloracao
+    ) const;
+
 private:
     // Leitura do arquivo
     void loadFromFile(const std::string& filename);
