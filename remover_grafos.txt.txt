@@ -1,2 +1,0 @@
-**/grafo_W_4.txt
-**/grafo_W_5.txt
